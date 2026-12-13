@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Christmas EL Resource Box (Interactive)</title>
-<meta name="claude:search" content="Interactive Christmas English learner resource for grades K through 12: reading stories with answer reveals, listening practice with a read-aloud player, vocabulary matching, a randomized word hunt, and ELPA-style practice with scoring. Festive snowfall and confetti styling, plus an arcade section with a falling-gift catcher and a vocabulary word-whack game.">
+<meta name="claude:search" content="Interactive Christmas English learner resource for grades K through 12: reading stories with answer reveals, listening practice with a read-aloud player, vocabulary matching, a randomized word hunt, and ELPA-style practice with scoring. Festive snowfall and confetti styling, plus an arcade section with a falling-gift catcher, a vocabulary word-whack game and a word search.">
 <style>
 :root{--red:#b3261e;--green:#1f6b3a;--gold:#e0a526;--paper:#fff9ef;--ink:#2a2220;--muted:#6b5b55;--line:#e8d9c4;--ok:#2e7d32;--bad:#c62828}
 *{box-sizing:border-box}
@@ -176,7 +176,7 @@ const BANDS = [
 /* ---------- helpers ---------- */
 const $ = (s,el=document)=>el.querySelector(s);
 const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; };
-let state = { band:0, sec:'story' };
+let state = { band:0, sec:'story', puzzle:'story' };
 const SECTIONS = [['story','Story'],['listen','Listen'],['vocab','Vocabulary'],['hunt','Word hunt'],['practice','ELPA-style practice'],['arcade','Arcade']];
 
 function speak(text){
@@ -295,19 +295,20 @@ function makeGrid(words, N=16){
 
 let hunt = null;
 function huntSec(b){
-  const N=16;
-  const g = makeGrid(b.words, N);
-  hunt = {band:b.id, g, words:b.words.slice(), found:new Set(), first:null, N};
+  const words = state.puzzle==='vocab' ? b.vocab.map(p=>p[0].toUpperCase()) : b.words;
+  const N = words.length > 15 ? 20 : 16;
+  const g = makeGrid(words, N);
+  hunt = {band:b.id, g, words:words.slice(), found:new Set(), first:null, N};
   if(!g) return `<div class="card"><p>Could not place all words. Try a new grid.</p></div>`;
   return `<div class="card"><h2>Word hunt</h2>
   <p class="note">Tap the first letter, then the last letter of a word. Words can run across, down, diagonally, or backward. A new puzzle appears each time you open this tab.</p>
-  <div class="wlist" id="wlist">${b.words.map(w=>`<span class="chip" data-w="${w}">${w}</span>`).join('')}</div>
-  <div id="wgrid" class="wgrid" style="grid-template-columns:repeat(${N},30px);margin-top:10px">
+  <div class="wlist" id="wlist">${words.map(w=>`<span class="chip" data-w="${w}">${w}</span>`).join('')}</div>
+  <div style="overflow-x:auto;max-width:100%"><div id="wgrid" class="wgrid" style="grid-template-columns:repeat(${N},30px);margin-top:10px">
     ${g.map((row,r)=>row.map((ch,c)=>`<div class="wcell" data-r="${r}" data-c="${c}">${ch}</div>`).join('')).join('')}
-  </div>
+  </div></div>
   <div class="bar"><div id="hbar"></div></div>
-  <p class="score" id="hScore">Found 0 of ${b.words.length}</p>
-  <button class="ghost" data-newhunt="1">New puzzle</button></div>`;
+  <p class="score" id="hScore">Found 0 of ${words.length}</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="ghost" data-newhunt="1">New puzzle</button><button class="ghost" data-puz="story">Story words</button><button class="ghost" data-puz="vocab">Vocabulary words</button></div></div>`;
 }
 
 function practiceSec(b){
@@ -335,6 +336,7 @@ function arcadeSec(b){
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
     <button class="act" data-game="catch">Gift Catcher</button>
     <button class="act" data-game="whack">Word Whack · ${b.label}</button>
+    <button class="act" data-game="search">Word Search · ${b.label}</button>
   </div>
   <div id="gameArea"><p class="note">Press a game to start.</p></div></div>`;
 }
@@ -446,6 +448,13 @@ function startWhack(root){
   next();
 }
 
+function startSearch(root){
+  stopGame();
+  const b = BANDS[state.band];
+  const area = root.querySelector('#gameArea');
+  area.innerHTML = huntSec(b);
+}
+
 /* ---------- wiring ---------- */
 let vState = null;
 function wire(root, b){
@@ -472,10 +481,12 @@ function wire(root, b){
       if(picked===ans) burst();
       return;
     }
+    const pz = t.closest('[data-puz]');
+    if(pz){ state.puzzle = pz.dataset.puz; if(state.sec==='arcade') startSearch(root); else render(); return; }
     const nh = t.closest('[data-newhunt]');
-    if(nh){ render(); return; }
+    if(nh){ if(state.sec==='arcade') startSearch(root); else render(); return; }
     const gm = t.closest('[data-game]');
-    if(gm){ if(gm.dataset.game==='catch') startCatch(root); else startWhack(root); return; }
+    if(gm){ if(gm.dataset.game==='catch') startCatch(root); else if(gm.dataset.game==='search') startSearch(root); else startWhack(root); return; }
     /* vocab */
     const vw=t.closest('[data-vw]'), vm=t.closest('[data-vm]');
     if(vw && !vw.classList.contains('done')){
