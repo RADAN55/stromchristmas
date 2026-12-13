@@ -308,7 +308,7 @@ function huntSec(b){
   </div></div>
   <div class="bar"><div id="hbar"></div></div>
   <p class="score" id="hScore">Found 0 of ${words.length}</p>
-  <p class="score" id="hTime">Tap a letter to start the clock</p>
+  <p class="score" id="hTime">Time: 0:00</p>
   <div id="hGift"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="act" data-done="1">I'm finished!</button><button class="ghost" data-newhunt="1">New puzzle</button><button class="ghost" data-puz="story">Story words</button><button class="ghost" data-puz="vocab">Vocabulary words</button></div></div>`;
 }
 
@@ -458,19 +458,13 @@ function startSearch(root){
 }
 
 function startHuntTimer(root){
-  const LIMIT = {k1:180, g23:150, g45:120, g68:120, g912:90}[hunt.band] || 90;
   hunt.started = true; hunt.start = Date.now();
   const el = root.querySelector('#hTime');
   clearInterval(huntTimer);
   huntTimer = setInterval(() => {
     if(!el || !el.isConnected){ clearInterval(huntTimer); return; }
-    const left = Math.max(0, Math.ceil((hunt.start + LIMIT*1000 - Date.now())/1000));
-    if(left <= 0){
-      clearInterval(huntTimer); hunt.over = true;
-      el.textContent = `⏰ Time's up! Found ${hunt.found.size} of ${hunt.words.length}. Tap New puzzle to try again.`;
-      return;
-    }
-    el.textContent = `Beat the clock: ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;
+    const up = Math.floor((Date.now() - hunt.start)/1000);
+    el.textContent = `Time: ${Math.floor(up/60)}:${String(up%60).padStart(2,'0')}`;
   }, 250);
 }
 
