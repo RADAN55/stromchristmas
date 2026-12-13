@@ -308,7 +308,7 @@ function huntSec(b){
   </div></div>
   <div class="bar"><div id="hbar"></div></div>
   <p class="score" id="hScore">Found 0 of ${words.length}</p>
-  <p class="score" id="hTime">Beat the clock: 1:30</p>
+  <p class="score" id="hTime">Tap a letter to start the clock</p>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="ghost" data-newhunt="1">New puzzle</button><button class="ghost" data-puz="story">Story words</button><button class="ghost" data-puz="vocab">Vocabulary words</button></div></div>`;
 }
 
@@ -458,7 +458,7 @@ function startSearch(root){
 }
 
 function startHuntTimer(root){
-  const LIMIT = 90;
+  const LIMIT = {k1:180, g23:150, g45:120, g68:120, g912:90}[hunt.band] || 90;
   hunt.started = true; hunt.start = Date.now();
   const el = root.querySelector('#hTime');
   clearInterval(huntTimer);
