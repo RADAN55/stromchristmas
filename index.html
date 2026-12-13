@@ -296,8 +296,8 @@ function makeGrid(words, N=16){
 let hunt = null;
 function huntSec(b){
   const words = state.puzzle==='vocab' ? b.vocab.map(p=>p[0].toUpperCase()) : b.words;
-  const N = words.length > 15 ? 20 : 16;
-  const g = makeGrid(words, N);
+  let N = words.length > 15 ? 22 : 16, g = null;
+  while(!g && N <= 26){ g = makeGrid(words, N); if(!g) N += 2; }
   hunt = {band:b.id, g, words:words.slice(), found:new Set(), first:null, N};
   if(!g) return `<div class="card"><p>Could not place all words. Try a new grid.</p></div>`;
   return `<div class="card"><h2>Word hunt</h2>
