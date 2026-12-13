@@ -308,6 +308,7 @@ function huntSec(b){
   </div></div>
   <div class="bar"><div id="hbar"></div></div>
   <p class="score" id="hScore">Found 0 of ${words.length}</p>
+  <p class="score" id="hTime">Beat the clock: 1:30</p>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="ghost" data-newhunt="1">New puzzle</button><button class="ghost" data-puz="story">Story words</button><button class="ghost" data-puz="vocab">Vocabulary words</button></div></div>`;
 }
 
@@ -326,7 +327,8 @@ function practiceSec(b){
 
 /* ---------- arcade ---------- */
 let gameCleanup = null, gameClick = null;
-function stopGame(){ if(gameCleanup){ gameCleanup(); gameCleanup = null; } gameClick = null; }
+let huntTimer = null;
+function stopGame(){ if(gameCleanup){ gameCleanup(); gameCleanup = null; } gameClick = null; clearInterval(huntTimer); }
 function getHi(k){ try{ return +localStorage.getItem('hi-'+k) || 0; }catch(e){ return 0; } }
 function setHi(k,v){ try{ localStorage.setItem('hi-'+k, v); }catch(e){} }
 
@@ -455,6 +457,23 @@ function startSearch(root){
   area.innerHTML = huntSec(b);
 }
 
+function startHuntTimer(root){
+  const LIMIT = 90;
+  hunt.started = true; hunt.start = Date.now();
+  const el = root.querySelector('#hTime');
+  clearInterval(huntTimer);
+  huntTimer = setInterval(() => {
+    if(!el || !el.isConnected){ clearInterval(huntTimer); return; }
+    const left = Math.max(0, Math.ceil((hunt.start + LIMIT*1000 - Date.now())/1000));
+    if(left <= 0){
+      clearInterval(huntTimer); hunt.over = true;
+      el.textContent = `⏰ Time's up! Found ${hunt.found.size} of ${hunt.words.length}. Tap New puzzle to try again.`;
+      return;
+    }
+    el.textContent = `Beat the clock: ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;
+  }, 250);
+}
+
 /* ---------- wiring ---------- */
 let vState = null;
 function wire(root, b){
@@ -508,9 +527,9 @@ function wire(root, b){
     }
     /* word hunt */
     const cell=t.closest('.wcell');
-    if(cell && hunt){
+    if(cell && hunt && !hunt.over){
       const r=+cell.dataset.r, c=+cell.dataset.c;
-      if(!hunt.first){ hunt.first={r,c}; cell.classList.add('pick'); return; }
+      if(!hunt.first){ hunt.first={r,c}; cell.classList.add('pick'); if(!hunt.started) startHuntTimer(root); return; }
       const a=hunt.first; hunt.first=null;
       root.querySelectorAll('.wcell.pick').forEach(x=>x.classList.remove('pick'));
       const dr=Math.sign(r-a.r), dc=Math.sign(c-a.c);
@@ -527,7 +546,13 @@ function wire(root, b){
         const n=hunt.found.size, total=hunt.words.length;
         root.querySelector('#hScore').textContent=`Found ${n} of ${total}`;
         root.querySelector('#hbar').style.width=(n/total*100)+'%';
-        if(n===total){ root.querySelector('#hScore').textContent='🎉 All words found!'; burst(); burst(); }
+        if(n===total){
+          clearInterval(huntTimer);
+          root.querySelector('#hScore').textContent='🎉 All words found!';
+          const took = Math.round((Date.now() - hunt.start)/1000);
+          const tEl = root.querySelector('#hTime'); if(tEl) tEl.textContent = `Done in ${took} seconds!`;
+          burst(); burst();
+        }
       }
       return;
     }
